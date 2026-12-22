@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <body>
+    <p><a href="../projects.html"> Back </a></p>
+    <h1>Fantasy Football Waiver Wire Tracker (TUI and Backend)</h1>
+    <p>Tech stack: <strong>Rust, Axum, Ratatui</strong></p>
+    <p>
+      <a href="https://github.com/zyoonkim/waiver_wire"
+        >Github for backend server</a
+      >
+      <a href="https://github.com/zyoonkim/waiver_wire_tui">Github for TUI</a>
+    </p>
+    <p>
+      This project was spawned when I realized that the app where my friends and
+      I played fantasy football, Sleeper, had a public API to access league
+      data.
+    </p>
+    <p>
+      I started with the backend. The idea was that periodically, the
+      application would query the API to get league data about what players were
+      taken/available in the league. It would accept requests on the Axum
+      backend to "watch for" desired players, and when the API was queried,
+      would compare the watchlist with the available players.
+    </p>
+    <p>
+      The tricky bit was figuring out an interesting communication vector back
+      to the user who is managing the watchlist. Since the communication should
+      be time sensitive (e.g. a highly desired player enters the waiver wire), I
+      wanted a very fast notification system. I thought through text messages,
+      or emails, but ended up deciding to go with a MacBook notification,
+      through mac's osascript interface.
+    </p>
+    <p>
+      Finally, I needed to create an interface to talk to the backend. I was
+      having a lot of fun writing Rust, so I decided to write a Terminal User
+      Interface, using the Ratatui framework. There were different panes for
+      selecting new players and accessing your current waitlist.
+    </p>
+  </body>
+</html>

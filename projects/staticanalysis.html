@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+  <body>
+    <p><a href="../projects.html"> Back </a></p>
+    <h1>Static C++ analyzer</h1>
+    <p>Tech stack: <strong>C++</strong></p>
+    <p>
+      <a href="https://github.com/zyoonkim/static_cplusplus_analyzer"
+        >Github for static analysis tool
+      </a>
+    </p>
+    <p>
+      I started working on this after taking EECS 370. We had learned about
+      struct alignment, as well as how different access patterns can affect
+      program speed, based on cache locality. The idea of this project was to
+      statically analyze C++ programs to optimize speed based upon those
+      factors.
+    </p>
+    <p>
+      Pitfall: originally, didn't take into account C++'s main syntactical
+      benefit compared to something like Python: you can use things like ASTs
+      and compiler-provided analysis methods to rapidly index structs, as well
+      as code.
+    </p>
+    <p>
+      Currently, only part of the program was updated to correct this pitfall.
+      Additionally, system calls to figure out things like cache size were only
+      tested on Mac. I'll come back to this soon.
+    </p>
+  </body>
+</html>

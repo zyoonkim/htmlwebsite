@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+  <body>
+    <p><a href="../projects.html"> Back </a></p>
+    <h1>Sharded Paxos-based key-value server</h1>
+    <p>Tech stack: <strong>Go</strong></p>
+    <p>This was part of EECS 491, cannot share code.</p>
+    <p>
+      Previously, I had implemented the Paxos protocol with the decided
+      optimization, and built a Key-value store built on one paxos consensus
+      group. This included GET, PUT, and APPEND operations (modifications are
+      not necessarily idempotent).
+    </p>
+    <p>
+      The issue with increasing the number of servers (horizontal scaling), is
+      that throughput is actually decreased, since the number of peers that must
+      agree to reach consensus increases. If failures are decently rare,
+      increasing fault tolerance in the face of transient failures may not be
+      worth it. Then, to increase throughput we want to split the key space into
+      shards, and have different replica groups manage these shards.
+    </p>
+    <p>
+      Decisions about distribution of shards is agreed upon by paxos as well.
+      Within replica groups, operations are also agreed upon by paxos.
+    </p>
+  </body>
+</html>
