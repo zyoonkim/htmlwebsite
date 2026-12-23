@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <body>
+    <p><a href="../projects.html"> Back </a></p>
+    <h1>Network File System</h1>
+    <p>Tech stack: <strong>C++, Boost</strong></p>
+    <p>This was part of EECS 482, cannot share code.</p>
+    <p>
+      An important abstraction that an operating system provides to its users is
+      a filesystem. Most common systems use hierarchical file systems. We want
+      to abstract the concept of disk to a file system, supporting READ/WRITE to
+      a file, CREATE of a directory or a file, and DELETE for a directory or
+      file.
+    </p>
+    <p>
+      We built this system, receiving requests over TCP sockets, using C++'s
+      socket.h. Additionally, we wanted high concurrency for our code, as much
+      as possible while maintaining correctness and liveness. We used Boost's
+      threading library, as well as its synchronization library, in particular,
+      boost::upgrade_lock to have reader locks that could upgrade to exclusive
+      writer locks.
+    </p>
+    <p>
+      Another important design consideration for our file system was maintaining
+      atomicity for operations. In other words, an operation completed
+      happening, or didn't start, as far as an outside observer could tell.
+    </p>
+  </body>
+</html>
