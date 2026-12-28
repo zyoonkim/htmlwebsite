@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+  <body>
+    <p><a href="../learning.html"> Back </a></p>
+    <h1>TrueTime</h1>
+    <p>
+      This concept was introduced to me in Distributed Systems, when discussing
+      Google Spanner. This page won't be about Spanner in detail, rather a short
+      summary about what TrueTime is and how it may be useful.
+    </p>
+    <h3>Unreliable clocks</h3>
+    <p>
+      First, the problem: we must find a way to globally order events across
+      multiple machines that don't share physical resources. If we can
+      definitively say that two operations overlap, to guarantee
+      linearizibility, we may arbitrarily order them. This is because to any
+      external observers, it will also appear to them that the two operations
+      overlap. However, if two operations do <em>not</em> overlap, to guarantee
+      linearizibility we must order them in the way that they are ordered in
+      real-time.
+    </p>
+    <p>
+      One might say, why can't we just put a timestamp on all of our operations?
+      The issue here, however, is <em>clock drift</em>. Clocks introduce a
+      hardware problem. Clocks drift, ever so slightly, from the moment they are
+      set. This means using different clocks provides us no reliability
+      guarantees that the timestamps will be properly ordered.
+    </p>
+    <p>
+      The next step is logical clocks. These guarantee that causal events
+      maintain correct ordering. For example, if event A happens at before event
+      B at peer 1, the "timestamps" of those events are guaranteed to be
+      ordered. Similarly, if a peer receives a message, the sending of the
+      message must have happened at an earlier time than the receiving of the
+      message. Still, logical clocks are not fully optimal. It is difficult to
+      guarantee strict serializibility for transactions, and has no notion of
+      elapsed-time.
+    </p>
+    <!-- <h3>TrueTime</h3> -->
+    <p></p>
+  </body>
+</html>
