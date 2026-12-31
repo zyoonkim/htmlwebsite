@@ -12,12 +12,12 @@
     <p>
       First, the problem: we must find a way to globally order events across
       multiple machines that don't share physical resources. If we can
-      definitively say that two operations overlap, to guarantee
-      linearizibility, we may arbitrarily order them. This is because to any
-      external observers, it will also appear to them that the two operations
-      overlap. However, if two operations do <em>not</em> overlap, to guarantee
-      linearizibility we must order them in the way that they are ordered in
-      real-time.
+      definitively say that two operations overlap, to guarantee linearizibility
+      (or strict serializibility), we may arbitrarily order them. This is
+      because to any external observers, it will also appear to them that the
+      two operations overlap. However, if two operations do
+      <em>not</em> overlap, to guarantee linearizibility we must order them in
+      the way that they are ordered in real-time.
     </p>
     <p>
       One might say, why can't we just put a timestamp on all of our operations?
@@ -36,7 +36,137 @@
       guarantee strict serializibility for transactions, and has no notion of
       elapsed-time.
     </p>
-    <!-- <h3>TrueTime</h3> -->
-    <p></p>
+    <h3>TrueTime</h3>
+    <p>
+      Suppose we want to use some notion of actual clock-on-the-wall time. One
+      usecase for this is lock-free read transactions in Google Spanner. We must
+      pin some sort of notion of time to some physical hardware. To do so, we
+      use <em>atomic clocks</em>. These pieces of hardware are given an
+      allowable drift from real time, denoted by <em>epsilon</em>. This is a
+      error bound specified by the clock manufacturer. Consider a data center
+      holding hundreds of servers. These servers would share (at least) one
+      <em>clock server</em>, which is simply the interface for the atomic clock.
+    </p>
+    <p>
+      One more thing to consider is the network travel time between when any
+      peer sends the network request to the time server and when the time server
+      receives it, as well as when the time server sends its response to when
+      the peer receives the response. To further estimate the correct time, we
+      use <em>Cristian's algorithm</em>.
+    </p>
+    <p>
+      The long and short of it is that we know have enough to set an upper and
+      lower bound to the time, given Cristian's algorithm and the hardware's
+      allowed drift. Recall that before, due to clock drift, the current "time"
+      that we had meant absolutely nothing. Now we have the upper and lower
+      bound to the <em>real, meaningful time</em>. This, we call TrueTime. The
+      lower bound is called by TrueTime.now().earliest, while the upper bound is
+      called by TrueTime.now().latest.
+    </p>
+    <h3>What can we say with TrueTime</h3>
+    <p>
+      A timestamp is only meaningful with relation to another timestamp. Now,
+      remember that timestamps are now bounds, rather than single moments in
+      time. There are two cases that we must consider. If these bounds overlap
+      (endpoints included), or if they do not.
+    </p>
+    <p>If the bounds overlap:</p>
+    <ul>
+      <li>
+        Then we can say absolutely nothing about which one came first, in terms
+        of real time. Since the bounds overlap, and the true time that an event
+        happened can happen at any point on the interval, it is possible that
+        either event A or event B happened first.
+      </li>
+    </ul>
+    <p>If the bounds do <em>not</em> overlap:</p>
+    <ul>
+      <li>
+        We can definitely say that one event happened before the other. Consider
+        two events, event A and event B. Without loss of generality, suppose
+        that event A's entire bound is earlier than event B's entire bound. In
+        plain english, the range of possible times that A could be is entirely
+        before the range of possible times that B could possibly be. Then, it
+        must be that the true time that event A occured at must be strictly
+        before the true time that event B must be.
+      </li>
+    </ul>
+    <p>
+      What does this all mean? We now have some notion or <em>ordering</em> with
+      timestamps. Obviously, if the TrueTime ranges of two events overlap, we
+      learn nothing. Maybe we can manipulate our events so that the overlapping
+      doesn't matter, or doesn't happen.
+    </p>
+    <h3>Putting it all together: Google Spanner</h3>
+    <p>
+      Google spanner has a lot of moving parts, but I will describe one case
+      study from Spanner that will illustrate the usefulness of TrueTime.
+    </p>
+    <p>
+      Here we will only consider modifying operations. In other words, PUTs. In
+      Google Spanner, reads are done with no locks. These PUTs use two-phase
+      locking. I will leave a short summary of how two-phase locking works,
+      here. There is a <em>transaction coordinator</em>, or TC, who is the one
+      that starts the transaction, and knows the state of locking at each of the
+      necessary peers. To begin the transaction, the TC will send out locking
+      messages to all peers that require a lock. The peers will respond with a
+      rejection, or acceptance, of the lock. If a peer accepts the lock, it is
+      telling the TC that it will be the only TC that it will accept commit
+      messages from (or allow actions from), until it drops the lock. If a peer
+      rejects the lock, it must owe a lock to another TC. If the TC receives any
+      rejections, or doesn't get an acceptance, rather, the TC will abort all
+      locks. If, however, the TC receives all necessary acceptances, it will
+      send a commit message to all necessary peers, with instructions for what
+      operation to perform. After the peer executes the instruction, it will
+      drop the lock. The TC will continue to send the commit messages until it
+      receives affirmative responses to the commit messages from all peers.
+      Additionally, before the commit messages are actually sent to the peers,
+      but after the locks are all required, the TC must persistently store that
+      it has the lock. In the event of a failure, it must be able to allow the
+      transaction to continue, or instruct all peers to release locks, to avoid
+      deadlock. Peers must also persistently store locks that they have given.
+      The transaction "happens" once the TC has persistently stored its lock
+      state.
+    </p>
+    <p>
+      This timestamp, when the TC has persistently stored the state, after all
+      locks are required but no commit messages are sent, is the one of our
+      concern. We will mark the timestamp as TrueTime.now().latest. The reason
+      we do so, is to allow us to know later that any event after this timestamp
+      must strictly be after the true time of the event. Then, we wait to send
+      our commit messages until TrueTime.now().earliest > our commit timestamp.
+      Recall what that means for any intervals that happen after we send our
+      commit messages: they must be strictly after the true time of the original
+      transaction timestamp.
+    </p>
+    <p>
+      There are again two cases that we must consider here, for the ordering of
+      events. First, what if an event happens between when the timestamp of the
+      original message happens, and when the commit message is sent? In other
+      words, what if another transaction coordinator acquires some locks before
+      the commit messages of the original transaction is sent? Then, by
+      definition, since the commit message hasn't been sent yet, the two
+      transactions overlap in their execution, and by the requirements of strict
+      serializibility, since they overlap at the system, they may be ordered in
+      any way. Therefore, this is allowable. Alternatively, if another
+      transaction coordinator gets some locks after the commit messages are
+      sent, then, the true time of that event happening must be
+      <em>strictly</em> after the first events, in which case the timestamps are
+      properly monotonic. Therefore, by waiting to send a commit message until
+      we can guarantee that the true time is later than the event's true time,
+      we ensure that either we create an overlap, or that events have ordered
+      timestamps.
+    </p>
+    <h3>Further</h3>
+    <p>
+      Take a look at
+      <a
+        href="https://docs.cloud.google.com/spanner/docs/true-time-external-consistency"
+        target="_blank"
+        rel="noopener noreferrer"
+        >this article</a
+      >
+      from Google that may make things more clear.
+    </p>
   </body>
 </html>
