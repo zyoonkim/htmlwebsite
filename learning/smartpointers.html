@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+  <body>
+    <p><a href="../learning.html"> Back </a></p>
+    <h1>Smart Pointers</h1>
+    <p>
+      This will probably be a shorter page. I will summarize what a smart
+      pointer is and how it can be useful.
+    </p>
+    <p>
+      In C++, we are allowed to allocate objects on the heap, or on the stack.
+      Putting things on the stack can be quite convenient: the destructor and
+      the stack frame will handle memory cleanup for you, and it can be quicker
+      than the heap. However, there are moments when the stack limits you.
+      Firstly, we are limited in stack space, so programs that require a large
+      amount of in-memory state may run into a <em>stack overflow</em>.
+      Secondly, sometimes we may want to dynamically allocate data that lives
+      beyond the scope of the stack. Perhaps another thread will want that data,
+      or a piece of data must live past the lifetime of a function. In these
+      cases, the heap may be more prudent than the stack.
+    </p>
+    <p>
+      In C++, we must manually and explicitly allocate and free data on the
+      heap. We allocate data with the "new" keyword, and once we're done with
+      it, we deallocate it with the "delete" keyword (with their array
+      invariants). There are a few memory issues that we want to look out for,
+      here.
+    </p>
+    <ul>
+      <li>
+        Memory leak: when a programmer does not deallocate memory after it is no
+        longer being used. For long-running programs, this leads to unbounded
+        growth of allocated memory to the program, which may outgrow the
+        hardware's ability to service it. This can lead to a crash.
+      </li>
+      <li>
+        Double free: when a programmer deallocates data after it has already
+        been deallocated. This triggers undefined behavior, because we are
+        telling the operating system to give up data that may be owned by
+        someone else now.
+      </li>
+      <li>
+        Use after free: when a programmer uses data that has already been freed.
+        This triggers undefined behavior, because someone else may have new,
+        relevant data here, now.
+      </li>
+    </ul>
+    <p>
+      Then, it is clear that for every time that we allocate data on the heap,
+      we must deallocate it exactly one time, once we are done using the data.
+      In large programs that have many places where data may be allocated and
+      deallocated, it may not be clean, nor prudent to manually allocate and
+      deallocate, for fear of introducing any of the memeory safety issues
+      outlined above. What if we had some way to have a primitive that could
+      manage it for us?
+    </p>
+    <h3>RAII</h3>
+    <p>
+      Here is a brief intro on RAII, or resource acquisition is initialization.
+      The idea is that you rely on the lifetime of an object, typically on the
+      stack, to manage the acquisition of resources. In the constructor of the
+      object, the resource will be acquired, and in the destructor of the
+      object, the resource will be released. Now, by acquired and released, we
+      are referring to responsibility over the resource. In C++, the scope of an
+      object on the stack is managed with brackets: "{}". The "}" character
+      invokes the destructor on all objects on the stack declared after the
+      associated "{".
+    </p>
+    <h3>Smart Pointers</h3>
+    <p>
+      How can we apply RAII to pointers? Recall that we want to allocate data
+      once, and deallocate once.
+    </p>
+    <p>
+      What if, instead of a normal, raw pointer, we creaetd an object that we
+      could access like a pointer, but managed the allocation and deallocation
+      for us? That is a <em>smart pointer</em>. In the constructor, we allocate
+      memory for the object that the smart pointer is pointing to. In the
+      destructor, we deallocate that memory.
+    </p>
+    <p>
+      Another thing that we can do with pointers is assignment and copying.
+      There are two main styles of smart pointers. The first, is the
+      <em>unique pointer</em>. It guarantees unique ownership over the object
+      being pointed to. You could get the raw pointer to the object, but that
+      would nullify the benefits of the memory safety that we get with RAII. To
+      have another unique pointer object get ownership over the object, you need
+      to move the object.
+    </p>
+    <p>
+      The second is the <em>shared pointer</em>. There may be shared ownership
+      of the object being pointed to. This means, we must allow assignement/copy
+      construction on the shared pointer. This complicates the destructor, since
+      we may <em>not</em> deallocate on the destruction of any one object. We
+      must have what we call a <em>reference count</em>, that counts the number
+      of shared pointer objects that are pointing to the underlying object. When
+      we construct the object on the heap for the first time, we allocate the
+      data. From then on, when we assign or copy construct other shared pointers
+      to point to the same object, we do not allocate more data, rather, we
+      increase the reference count for the memory address. When we destruct, we
+      decrement the reference count, until it is zero, at which point we
+      deallocate the memory.
+    </p>
+  </body>
+</html>
