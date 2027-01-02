@@ -2,7 +2,7 @@
 
 This is the source code for my website!
 
-It is located at [zyoon.kim](zyoon.kim)
+It is located at [zyoon.kim](https://zyoon.kim "Zach's Website")
 
 I originally had a Next.js application running as my website, but wanted to "refresh" and go back to the basics.
 
