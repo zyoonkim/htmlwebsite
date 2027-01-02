@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+  <body>
+    <p><a href="../learning.html"> Back </a></p>
+    <h1>Remote Procedure Call (RPC)</h1>
+    <p>
+      Suppose you a client that is used often, and a server that has better
+      hardware. Imagine that you are running a program on the client that
+      requires an expensive function call. Wouldn't it be great to run the
+      function on the server?
+    </p>
+    <p>
+      The idiomatic way to do this is a <em>remote procedure call</em>. On the
+      client side, we use the exact same interface to the function call as if
+      the function was properly defined on the client side. All callers have
+      <em>absolutely no idea</em> that the work of the function is being
+      processed by another machine, communicated to over the network.
+    </p>
+    <p>
+      I will provide a basic example. For simplicity, we will input a vector to
+      sort, and return a vector to sort. Of course, modifying the input vector
+      would be better, but this is to illustrate the point
+    </p>
+    <p>Caller:</p>
+    <div
+      style="
+        font-family:
+          ui-monospace, Menlo, Consolas, &quot;Courier New&quot;, monospace;
+        font-size: smaller;
+      "
+    >
+      <p>
+        vector&ltint&gt vec = {6,5,3,1,4};<br />vector&ltint&gt sorted_vec =
+        sort(vec);
+      </p>
+    </div>
+    <p>
+      Notice how boring this looks: the caller does not know about the call.
+    </p>
+    <p>Callee:</p>
+    <div
+      style="
+        font-family:
+          ui-monospace, Menlo, Consolas, &quot;Courier New&quot;, monospace;
+        font-size: smaller;
+      "
+    >
+      <p>
+        vector&ltint&gt sort(vector&ltint&gt vec) {<br />
+        &emsp; // open connection<br />
+        &emsp; // send vector <br />
+        &emsp; // receive return vector<br />
+        &emsp; // close connection<br />
+        &emsp; return recved_vec;<br />
+        }
+      </p>
+    </div>
+    <p>Server:</p>
+
+    <div
+      style="
+        font-family:
+          ui-monospace, Menlo, Consolas, &quot;Courier New&quot;, monospace;
+        font-size: smaller;
+      "
+    >
+      <p>
+        // open socket<br />
+        // bind port <br />
+        // listen for connections <br />
+        // recv vector <br />
+        std::sort(recv_vec.start(), recv_vec.end()); <br />
+        // send back return vector;<br />
+        // close temporary socket;<br />
+      </p>
+    </div>
+    <p>
+      The last tricky bit, is what if the function signature requires one to
+      pass in a reference, or a pointer to the function? That is tricky since
+      the address space described by the pointer or reference means nothing to
+      the server. How can we describe the underlying data to the server?
+    </p>
+    <p>
+      The easiest way is to dereference, or send the underlying data, encoded in
+      some way that the client and server understand, to reconstruct the data
+      structure.
+    </p>
+  </body>
+</html>
